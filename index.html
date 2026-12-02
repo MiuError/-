@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>书页笔记 · 读书笔记分享</title>
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --card: #ffffff;
+    --ink: #2b2b2b;
+    --muted: #7a736a;
+    --line: #e4ded3;
+    --accent: #8a5a3b;
+    --accent-soft: #f0e5d8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    line-height: 1.7;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    background: rgba(247,244,238,.92);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { font-size: 20px; margin: 0; letter-spacing: 2px; }
+  .brand span { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+  .top nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 18px; }
+  .top nav a:hover { color: var(--accent); }
+
+  .hero { padding: 46px 0 26px; }
+  .hero h2 {
+    font-family: Georgia, "Songti SC", serif;
+    font-size: 30px; margin: 0 0 12px; font-weight: 600; letter-spacing: 1px;
+  }
+  .hero p { margin: 0; color: var(--muted); max-width: 640px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 18px 0 8px; }
+  .search {
+    flex: 1 1 260px; display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px;
+  }
+  .search input { border: 0; outline: 0; background: transparent; font-size: 14px; width: 100%; color: var(--ink); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn {
+    border: 0; background: var(--accent); color: #fff; padding: 9px 18px;
+    border-radius: 999px; font-size: 14px; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 20px 0 10px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px 20px 16px; cursor: pointer; transition: .18s;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(80,60,40,.10); }
+  .card .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .card h3 { margin: 0; font-size: 17px; font-family: Georgia, "Songti SC", serif; }
+  .card .author { font-size: 13px; color: var(--muted); }
+  .card p {
+    margin: 0; font-size: 14px; color: #4a463f;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .stars { color: #c58a3d; font-size: 13px; letter-spacing: 2px; }
+  .tag { display: inline-block; font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 2px 9px; border-radius: 999px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; }
+
+  /* 详情弹层 */
+  .modal { position: fixed; inset: 0; background: rgba(30,26,22,.42); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal.on { display: flex; }
+  .sheet {
+    background: var(--card); border-radius: 14px; max-width: 680px; width: 100%;
+    max-height: 84vh; overflow: auto; padding: 30px 32px 26px;
+  }
+  .sheet h2 { font-family: Georgia, "Songti SC", serif; margin: 0 0 6px; font-size: 24px; }
+  .sheet .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .sheet .body { font-size: 15px; white-space: pre-wrap; }
+  .sheet .close { float: right; cursor: pointer; color: var(--muted); font-size: 20px; line-height: 1; }
+
+  /* 新增笔记 */
+  form { display: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin: 6px 0 24px; }
+  form.on { display: block; }
+  form label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  form input, form select, form textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; font-family: inherit; background: #fdfbf7; color: var(--ink);
+  }
+  form textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 160px; }
+  footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) {
+    .hero h2 { font-size: 24px; }
+    .sheet { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <h1>书页笔记</h1>
+      <span>READ · THINK · NOTE</span>
+    </div>
+    <nav>
+      <a href="#notes">笔记</a>
+      <a href="#" id="navNew">写笔记</a>
+      <a href="#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h2>把读过的书，留下痕迹</h2>
+    <p>这里收录课程与课外阅读的读书笔记：书里的观点、自己的疑问、可以带走的方法。搜索书名或关键词，也可以写下你自己的那一页。</p>
+  </section>
+
+  <div class="toolbar" id="notes">
+    <div class="search">
+      <span>🔍</span>
+      <input id="q" type="search" placeholder="搜索书名、作者、关键词…">
+    </div>
+    <div class="chips" id="chips"></div>
+    <button class="btn ghost" id="toggleForm">＋ 写笔记</button>
+  </div>
+
+  <form id="form">
+    <div class="row">
+      <div>
+        <label>书名</label>
+        <input name="title" required maxlength="40" placeholder="例如：人类简史">
+      </div>
+      <div>
+        <label>作者</label>
+        <input name="author" maxlength="30" placeholder="例如：尤瓦尔·赫拉利">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>分类</label>
+        <select name="cat">
+          <option>文学</option>
+          <option>历史</option>
+          <option>技术</option>
+          <option>思维</option>
+          <option>其他</option>
+        </select>
+      </div>
+      <div>
+        <label>评分（1–5）</label>
+        <select name="rating">
+          <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+        </select>
+      </div>
+    </div>
+    <label>笔记正文</label>
+    <textarea name="body" required maxlength="1200" placeholder="摘录 + 你的想法…"></textarea>
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="btn" type="submit">保存笔记</button>
+      <button class="btn ghost" type="button" id="cancelForm">取消</button>
+    </div>
+  </form>
+
+  <section class="grid" id="grid"></section>
+</main>
+
+<footer id="about">
+  <div class="wrap">
+    书页笔记 · 课程作业演示站点。笔记保存在你的浏览器本地（localStorage），不上传服务器，也不收集个人信息。
+  </div>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <span class="close" id="closeModal">×</span>
+    <h2 id="mTitle"></h2>
+    <div class="sub" id="mSub"></div>
+    <div class="stars" id="mStars"></div>
+    <div class="body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const SEED = [
+  { title: "人类简史", author: "尤瓦尔·赫拉利", cat: "历史", rating: 5, date: "2026-03-12",
+    body: "全书的核心不是“人类有多厉害”，而是“人类为什么能合作”。\n\n作者给出三条线索：认知革命让人类能讲共同的故事，农业革命是“史上最大骗局”，科学革命承认自己的无知。\n\n我的疑问：当“共同想象”被拆穿，合作还能靠什么维系？这可能是读这本书最值得继续想的问题。" },
+  { title: "思考，快与慢", author: "丹尼尔·卡尼曼", cat: "思维", rating: 4, date: "2026-02-28",
+    body: "系统 1 快速、直觉、省力；系统 2 缓慢、费力、可靠。大部分判断由系统 1 完成，系统 2 只在必要时介入。\n\n印象最深的是“锚定效应”：先出现的数字会悄悄影响后续估计。做预算和评估时，先独立写下自己的判断，再参考别人的数字。" },
+  { title: "代码整洁之道", author: "Robert C. Martin", cat: "技术", rating: 4, date: "2026-01-19",
+    body: "命名是第一道门槛：名字要说明“做什么”，而不是“怎么做”。函数要短，只做一件事，参数越少越好。\n\n作者反复强调：整洁不是一次性的整理，而是持续的、每次提交都比上次好一点的纪律。" },
+  { title: "活着", author: "余华", cat: "文学", rating: 5, date: "2025-12-05",
+    body: "福贵的一生几乎是在不断失去，但叙述的语气却平静得近乎温和。\n\n这本书让我重新理解“活着”这个词：它不是宏大的意义，而是一种承受之后的继续。读完很久，脑子里留下的都是细节——一头老牛、一亩地、一句“家珍”。" },
+  { title: "如何阅读一本书", author: "莫提默·艾德勒", cat: "思维", rating: 4, date: "2025-11-20",
+    body: "阅读分四个层次：基础、检视、分析、主题。\n\n最实用的是“检视阅读”：先看目录、序言、结尾，用十几分钟判断这本书值不值得细读。\n\n我开始在每本书的第一页写下三个问题，读完再回答——比单纯划线有用得多。" },
+  { title: "万历十五年", author: "黄仁宇", cat: "历史", rating: 5, date: "2025-10-08",
+    body: "作者用 1587 年这个“无事之年”切入，写出一个王朝的结构性困境：制度靠道德维系，而道德无法处理技术性问题。\n\n看这本书的乐趣在于“以小见大”：一场礼仪、一次人事调动，背后是整套体制的运作逻辑。" }
+];
+
+const KEY = "shuye_notes_v1";
+const cats = ["全部", "文学", "历史", "技术", "思维", "其他"];
+let state = { q: "", cat: "全部" };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return SEED.slice();
+}
+let notes = load();
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {}
+}
+
+const grid = document.getElementById("grid");
+const chips = document.getElementById("chips");
+const q = document.getElementById("q");
+
+function star(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+
+function renderChips() {
+  chips.innerHTML = "";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (state.cat === c ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => { state.cat = c; renderChips(); render(); };
+    chips.appendChild(b);
+  });
+}
+
+function render() {
+  const kw = state.q.trim().toLowerCase();
+  const list = notes.filter(n => {
+    const okCat = state.cat === "全部" || n.cat === state.cat;
+    const okKw = !kw || [n.title, n.author, n.body, n.cat].join(" ").toLowerCase().includes(kw);
+    return okCat && okKw;
+  }).sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  grid.innerHTML = "";
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">没有找到相关笔记，换个关键词试试。</div>';
+    return;
+  }
+  list.forEach(n => {
+    const el = document.createElement("article");
+    el.className = "card";
+    el.innerHTML = `
+      <div class="meta"><span class="tag">${n.cat}</span><span>${n.date || ""}</span></div>
+      <h3>${escapeHtml(n.title)}</h3>
+      <div class="author">${escapeHtml(n.author || "佚名")}</div>
+      <div class="stars">${star(Number(n.rating) || 0)}</div>
+      <p>${escapeHtml(n.body)}</p>`;
+    el.onclick = () => openSheet(n);
+    grid.appendChild(el);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+const modal = document.getElementById("modal");
+function openSheet(n) {
+  document.getElementById("mTitle").textContent = n.title;
+  document.getElementById("mSub").textContent = `${n.author || "佚名"} · ${n.cat} · ${n.date || ""}`;
+  document.getElementById("mStars").textContent = star(Number(n.rating) || 0);
+  document.getElementById("mBody").textContent = n.body;
+  modal.classList.add("on");
+}
+document.getElementById("closeModal").onclick = () => modal.classList.remove("on");
+modal.onclick = e => { if (e.target === modal) modal.classList.remove("on"); };
+
+const form = document.getElementById("form");
+document.getElementById("toggleForm").onclick = () => form.classList.toggle("on");
+document.getElementById("navNew").onclick = e => { e.preventDefault(); form.classList.add("on"); form.scrollIntoView({ behavior: "smooth" }); };
+document.getElementById("cancelForm").onclick = () => form.classList.remove("on");
+
+form.onsubmit = e => {
+  e.preventDefault();
+  const f = new FormData(form);
+  const n = {
+    title: f.get("title").trim(),
+    author: f.get("author").trim(),
+    cat: f.get("cat"),
+    rating: Number(f.get("rating")),
+    body: f.get("body").trim(),
+    date: new Date().toISOString().slice(0, 10)
+  };
+  if (!n.title || !n.body) return;
+  notes.unshift(n);
+  save();
+  form.reset();
+  form.classList.remove("on");
+  render();
+};
+
+q.addEventListener("input", e => { state.q = e.target.value; render(); });
+
+renderChips();
+render();
+</script>
+</body>
+</html>
